@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html lang="kk">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Университет Порталы</title>
+  <link rel="stylesheet" href="style.css"/>
+</head>
+<body>
+  <div class="container">
+    <header class="header">
+      <div>
+        <h1>Университет Порталы</h1>
+        <p class="muted">Курс пен топты таңдау жүйесі</p>
+      </div>
+    </header>
+
+    <section id="loginSection" class="card">
+      <h2>Жүйеге кіру</h2>
+      <div class="form">
+        <div class="grid">
+          <label>Пайдаланушы аты
+            <input id="username" type="text" placeholder="admin" required />
+          </label>
+          <label>Құпия сөз
+            <input id="password" type="password" placeholder="123456789" required />
+          </label>
+        </div>
+        <div class="row">
+          <button onclick="login()" class="btn btn-primary">Кіру</button>
+        </div>
+        <p id="loginError" class="msg bad hidden"></p>
+      </div>
+    </section>
+
+    <section id="dashboardSection" class="card hidden">
+      <div class="list-header">
+        <h2>Қош келдіңіз, <span id="userDisplay"></span>!</h2>
+        <button onclick="location.reload()" class="btn btn-secondary">Шығу</button>
+      </div>
+
+      <div class="form selection-container">
+        <div class="grid">
+          <label>Курсты таңдаңыз
+            <select id="courseSelect" onchange="loadGroups()">
+              <option value="">-- Курсты таңдау --</option>
+            </select>
+          </label>
+
+          <label>Топты таңдаңыз
+            <select id="groupSelect" disabled>
+              <option value="">-- Алдымен курсты таңдаңыз --</option>
+            </select>
+          </label>
+        </div>
+        
+        <div class="row">
+          <button id="btnSave" onclick="saveSelection()" class="btn btn-primary">Таңдауды сақтау</button>
+        </div>
+        <p id="selectionMsg" class="msg"></p>
+      </div>
+    </section>
+
+    <footer class="footer muted">
+      <span>Автор: Tursynzhan Nurzhan</span>
+    </footer>
+  </div>
+
+  <script src="script.js"></script>
+</body>
+</html>

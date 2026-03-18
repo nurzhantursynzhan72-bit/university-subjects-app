@@ -1,0 +1,16 @@
+[
+  {
+    "id": 2,
+    "name": "Databases",
+    "teacher": "B. Serik",
+    "credits": 4,
+    "semester": 2
+  },
+  {
+    "id": 3,
+    "name": "Algorithms",
+    "teacher": "C. Aidos",
+    "credits": 5,
+    "semester": 1
+  }
+]

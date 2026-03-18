@@ -1,0 +1,296 @@
+<!DOCTYPE html>
+<html lang="kk">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Университет пәндері тізімі</title>
+  <link rel="stylesheet" href="style.css">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;800&display=swap" rel="stylesheet">
+</head>
+<body>
+  <div class="container">
+    <header class="header">
+      <div>
+        <h1>Университет пәндері</h1>
+        <p class="muted">Сәлем, <span id="userNameDisplay" style="font-weight: bold; color: var(--primary);">Пайдаланушы</span>! Жүйеге қош келдіңіз.</p>
+      </div>
+      <div class="actions">
+        <button class="btn btn-secondary" onclick="checkHealth()">Статус</button>
+        <button class="btn" onclick="logout()" style="background: rgba(239, 68, 68, 0.1); color: #ef4444; border: 1px solid #ef4444;">Шығу</button>
+      </div>
+    </header>
+
+      
+    <div style="display: flex; gap: 16px; margin-bottom: 20px;">
+      <div style="flex: 1; padding: 16px 20px; background: #f0f9ff; border-radius: 12px; border-left: 4px solid #3b82f6;">
+        <p style="margin: 0; font-size: 0.85em; color: #64748b;">Жалпы пәндер саны</p>
+        <p style="margin: 4px 0 0; font-size: 1.6em; font-weight: 800; color: #1e40af;" id="totalCount">...</p>
+      </div>
+      <div style="flex: 1; padding: 16px 20px; background: #f0fdf4; border-radius: 12px; border-left: 4px solid #22c55e;">
+        <p style="margin: 0; font-size: 0.85em; color: #64748b;">Жалпы кредит саны</p>
+        <p style="margin: 4px 0 0; font-size: 1.6em; font-weight: 800; color: #15803d;" id="totalCredits">...</p>
+      </div>
+    </div>
+
+    <section class="card">
+      <h2>Жаңа пән қосу</h2>
+      <div class="form">
+        <div class="grid">
+          <label>Пән атауы
+            <input type="text" id="subjName" placeholder="Мысалы: Web Development" required>
+          </label>
+          <label>Оқытушы
+            <input type="text" id="subjTeacher" placeholder="Мысалы: T. Nurzhan" required>
+          </label>
+          <label>Кредит
+            <input type="number" id="subjCredits" value="5">
+          </label>
+          <label>Семестр
+            <input type="number" id="subjSemester" value="2">
+          </label>
+        </div>
+        <div style="margin-top: 20px; display: flex; gap: 10px;">
+          <button class="btn btn-primary" onclick="addSubject()">Пәнді қосу</button>
+          <button class="btn btn-secondary" onclick="clearForm()">Тазалау</button>
+        </div>
+        <p id="formMsg" class="msg hidden"></p>
+      </div>
+    </section>
+
+    <section class="card">
+      <div class="list-header" style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px;">
+        <div style="display: flex; align-items: center;">
+          <h2 style="margin: 0;">Пәндер тізімі</h2>
+          <span class="pill" id="countBadge">0</span>
+        </div>
+        <button class="btn btn-secondary" onclick="loadSubjects()">Жаңарту</button>
+      </div>
+
+   
+      <div style="margin-bottom: 16px;">
+        <input
+          type="text"
+          id="searchInput"
+          placeholder="🔍 Пән немесе мұғалім атын іздеңіз..."
+          oninput="searchSubjects()"
+          style="width: 100%; padding: 10px 16px; border: 1px solid #e2e8f0; border-radius: 8px; font-size: 1em; box-sizing: border-box;"
+        >
+      </div>
+
+      <div class="table-wrap">
+        <table class="table">
+          <thead>
+            <tr>
+              <th style="width: 8%">ID</th>
+              <th style="width: 25%">Пән</th>
+              <th style="width: 20%">Оқытушы</th>
+              <th style="width: 8%">Кредит</th>
+              <th style="width: 8%">Сем.</th>
+              <th style="width: 18%">Қосылған уақыт</th>
+              <th style="width: 13%">Әрекет</th>
+            </tr>
+          </thead>
+          <tbody id="subjectsTable"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <footer class="footer muted">
+      Автор: Tursynzhan Nurzhan &copy; 2026
+    </footer>
+  </div>
+
+  <script>
+    // барлық пәндерді сақтайтын массив
+    let allSubjects = [];
+
+    // Уақытты форматтау функциясы
+    function formatDate(isoString) {
+      if (!isoString) return '—';
+      const date = new Date(isoString);
+      const day   = String(date.getDate()).padStart(2, '0');
+      const month = String(date.getMonth() + 1).padStart(2, '0');
+      const year  = date.getFullYear();
+      const hours = String(date.getHours()).padStart(2, '0');
+      const mins  = String(date.getMinutes()).padStart(2, '0');
+      return `${day}.${month}.${year} ${hours}:${mins}`;
+    }
+
+    window.onload = function () {
+      const user = localStorage.getItem('username');
+      if (!user) {
+        window.location.href = '/index.html';
+        return;
+      }
+      document.getElementById('userNameDisplay').innerText = user;
+      loadSubjects();
+      loadTotalCount();    
+      loadTotalCredits();  
+    };
+
+    // Пәндерді жүктеу
+    async function loadSubjects() {
+      try {
+        const res = await fetch('/api/subjects');
+        const data = await res.json();
+        if (data.ok) {
+          allSubjects = data.subjects; 
+          renderTable(allSubjects);
+        }
+      } catch (err) {
+        console.error("Жүктеу қатесі:", err);
+        showMsg("Деректерді жүктеу мүмкін болмады", "bad");
+      }
+    }
+
+    // Пән жоқ хабарламасы + кесте
+    function renderTable(list) {
+      const tbody = document.getElementById('subjectsTable');
+      const badge = document.getElementById('countBadge');
+      tbody.innerHTML = '';
+      badge.innerText = list.length;
+
+      // Егер тізім бос болса — хабарлама шығар
+      if (list.length === 0) {
+        tbody.innerHTML = `
+          <tr>
+            <td colspan="7" style="text-align: center; padding: 40px; color: #94a3b8; font-size: 1.1em;">
+              📭 Пәндер тізімі бос. Жаңа пән қосыңыз!
+            </td>
+          </tr>
+        `;
+        return;
+      }
+
+      list.forEach(s => {
+        const tr = document.createElement('tr');
+        tr.innerHTML = `
+          <td>${s.id}</td>
+          <td style="font-weight: 600; color: var(--primary);">${s.name}</td>
+          <td>${s.teacher}</td>
+          <td><span class="pill" style="background: #f1f5f9; color: #475569; border: 1px solid #e2e8f0;">${s.credits}</span></td>
+          <td>${s.semester}</td>
+          <td style="font-size: 0.85em; color: #64748b;">${formatDate(s.created_at)}</td>
+          <td>
+            <button class="icon-btn" onclick="deleteSubject(${s.id})">Өшіру</button>
+          </td>
+        `;
+        tbody.appendChild(tr);
+      });
+    }
+
+    //  Жалпы пән санын жүктеу
+    async function loadTotalCount() {
+      try {
+        const res = await fetch('/api/subjects/count');
+        const data = await res.json();
+        if (data.ok) {
+          document.getElementById('totalCount').innerText = data.total + " пән";
+        }
+      } catch (err) {
+        console.error("Count қатесі:", err);
+      }
+    }
+
+    // Жалпы кредит санын жүктеу
+    async function loadTotalCredits() {
+      try {
+        const res = await fetch('/api/subjects/total-credits');
+        const data = await res.json();
+        if (data.ok) {
+          document.getElementById('totalCredits').innerText = data.totalCredits + " кредит";
+        }
+      } catch (err) {
+        console.error("Credits қатесі:", err);
+      }
+    }
+
+    // Іздеу функциясы
+    function searchSubjects() {
+      const query = document.getElementById('searchInput').value.toLowerCase();
+      const filtered = allSubjects.filter(s =>
+        s.name.toLowerCase().includes(query) ||
+        s.teacher.toLowerCase().includes(query)
+      );
+      renderTable(filtered);
+    }
+
+    // Пән қосу
+    async function addSubject() {
+      const name     = document.getElementById('subjName').value;
+      const teacher  = document.getElementById('subjTeacher').value;
+      const credits  = document.getElementById('subjCredits').value;
+      const semester = document.getElementById('subjSemester').value;
+
+      if (!name || !teacher) {
+        showMsg("Барлық өрісті толтырыңыз!", "bad");
+        return;
+      }
+
+      try {
+        const res = await fetch('/api/subjects', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ name, teacher, credits, semester })
+        });
+        const data = await res.json();
+        if (data.ok) {
+          loadSubjects();
+          loadTotalCount();   //  санды жаңарту
+          loadTotalCredits(); //  кредитті жаңарту
+          clearForm();
+          showMsg("Пән сәтті қосылды! ✅", "ok");
+        } else {
+          showMsg(data.error, "bad");
+        }
+      } catch (err) {
+        console.error("Қосу қатесі:", err);
+      }
+    }
+
+    // Пәнді өшіру
+    async function deleteSubject(id) {
+      if (!confirm("Өшіруді растайсыз ба?")) return;
+      try {
+        const res = await fetch(`/api/subjects/${id}`, { method: 'DELETE' });
+        const data = await res.json();
+        if (data.ok) {
+          loadSubjects();
+          loadTotalCount();   //  санды жаңарту
+          loadTotalCredits(); //  кредитті жаңарту
+        }
+      } catch (err) {
+        console.error("Өшіру қатесі:", err);
+      }
+    }
+
+    function logout() {
+      localStorage.clear();
+      window.location.href = '/index.html';
+    }
+
+    function clearForm() {
+      document.getElementById('subjName').value = '';
+      document.getElementById('subjTeacher').value = '';
+    }
+
+    function showMsg(text, type) {
+      const msg = document.getElementById('formMsg');
+      msg.innerText = text;
+      msg.className = `msg ${type}`;
+      msg.classList.remove('hidden');
+      setTimeout(() => msg.classList.add('hidden'), 3000);
+    }
+
+    async function checkHealth() {
+      try {
+        const res = await fetch('/api/health');
+        const data = await res.json();
+        alert("Статус: " + data.status + "\nБаза: " + data.db);
+      } catch (e) {
+        alert("Сервер жауап бермейді");
+      }
+    }
+  </script>
+</body>
+</html>
